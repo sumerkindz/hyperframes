@@ -10,7 +10,7 @@ Capacitor 8 Android container for the original HyperFrames Studio.
 - The APK uses Capacitor `server.url` so Studio, its project API and its preview iframe share one origin.
 - Android debug APK is built and uploaded by GitHub Actions.
 
-The local page shown when no Studio URL is configured is only a setup fallback. The full editor is served by the original HyperFrames Studio server; this app does not ship a separate mock editor or a phone-side Puppeteer/FFmpeg renderer.
+The local page shown when no Studio URL is configured is only a setup fallback. The remote `server.url` mode is a connected integration prototype, not the final production packaging strategy; see the release-status section in the integration guide. The full editor is served by the original HyperFrames Studio server; this app does not ship a separate mock editor or a phone-side Puppeteer/FFmpeg renderer.
 
 ## Build an APK connected to Studio
 
