@@ -1,0 +1,92 @@
+name: Android Capacitor APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android-port-plan
+    paths:
+      - "apps/android/**"
+      - ".github/workflows/android-capacitor.yml"
+  pull_request:
+    paths:
+      - "apps/android/**"
+      - ".github/workflows/android-capacitor.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-capacitor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    name: Build Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install JavaScript dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Typecheck and build web assets
+        run: npm run build
+
+      - name: Generate or sync the native Android project
+        run: |
+          if [ -d android ]; then
+            npx cap sync android
+          else
+            npx cap add android
+            npx cap sync android
+          fi
+
+      - name: Assemble debug APK
+        run: ./android/gradlew -p android assembleDebug
+
+      - name: Commit generated native project and lockfile
+        if: github.event_name == 'push' && github.ref == 'refs/heads/android-port-plan'
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/android/android apps/android/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "build(android): add generated Capacitor Android project"
+            git push
+          fi
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperframes-android-debug
+          path: apps/android/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
