@@ -13,6 +13,8 @@ on:
     paths:
       - "apps/android/**"
       - ".github/workflows/android-capacitor.yml"
+      - "!apps/android/android/**"
+      - "!apps/android/package-lock.json"
   pull_request:
     paths:
       - "apps/android/**"
