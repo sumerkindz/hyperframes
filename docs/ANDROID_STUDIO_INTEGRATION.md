@@ -65,3 +65,10 @@ When `HYPERFRAMES_STUDIO_SERVER_URL` is empty, Capacitor builds the local setup 
 - Studio project data and renders remain on the Studio host unless a later feature explicitly downloads them to Android.
 - Changing the Studio hostname requires another APK build because the WebView's initial origin and native bridge are part of the native build configuration.
 - A public, unauthenticated preview server is not safe for user data. Keep it behind VPN or authenticated access.
+
+
+## Release status
+
+**This server.url approach is a connected integration prototype, not the final production packaging strategy.** Capacitor documents `server.url` as intended for live reload, not production use: https://capacitorjs.com/docs/config. It is useful here to prove that the original Studio works in the Android WebView with its same-origin API and preview iframe, but it leaves the editor UI dependent on a hosted server and lets that server supply the app's web code.
+
+Before a Play Store or general-user release, replace the remote `server.url` launch with a packaged, locally served Studio front end and a narrowly scoped, authenticated same-origin bridge/proxy for the Studio APIs and preview documents. Keep the producer/Chrome/FFmpeg renderer on a protected host. Do not ship the current remote-origin prototype as a production release build.
