@@ -14,7 +14,7 @@ on:
       - ".github/workflows/android-capacitor.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: android-capacitor-${{ github.ref }}
@@ -25,6 +25,8 @@ jobs:
     name: Build Android debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: apps/android
@@ -32,7 +34,8 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.head_ref || github.ref_name }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -47,6 +50,9 @@ jobs:
 
       - name: Install Android SDK
         uses: android-actions/setup-android@v3
+
+      - name: Install Android 16 SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install JavaScript dependencies
         run: |
@@ -71,9 +77,44 @@ jobs:
       - name: Assemble debug APK
         run: ./android/gradlew -p android assembleDebug
 
-      - name: Commit generated native project and lockfile
-        if: github.event_name == 'push' && github.ref == 'refs/heads/android-port-plan'
-        working-directory: .
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperframes-android-debug
+          path: apps/android/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload generated Android project source
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperframes-capacitor-android-source
+          path: |
+            apps/android/android
+            apps/android/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+
+  commit-native-project:
+    name: Save generated Android Gradle project
+    needs: build-debug-apk
+    if: github.event_name == 'push' && github.ref == 'refs/heads/android-port-plan'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: android-port-plan
+
+      - name: Download generated Android project
+        uses: actions/download-artifact@v4
+        with:
+          name: hyperframes-capacitor-android-source
+          path: apps/android
+
+      - name: Commit native Android project and dependency lock
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -82,11 +123,3 @@ jobs:
             git commit -m "build(android): add generated Capacitor Android project"
             git push
           fi
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: hyperframes-android-debug
-          path: apps/android/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
