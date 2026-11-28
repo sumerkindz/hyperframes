@@ -57,6 +57,7 @@ jobs:
         with:
           node-version: "22"
 
+      # The action's default "tools" package is retired; install only explicit SDK packages below.
       - name: Install Android SDK
         uses: android-actions/setup-android@v3
         with:
