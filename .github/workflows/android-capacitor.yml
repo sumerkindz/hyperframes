@@ -98,7 +98,7 @@ jobs:
   commit-native-project:
     name: Save generated Android Gradle project
     needs: build-debug-apk
-    if: github.event_name == 'push' && github.ref == 'refs/heads/android-port-plan'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/android-port-plan'
     runs-on: ubuntu-latest
     permissions:
       contents: write
