@@ -14,6 +14,7 @@ function resolveStudioServerUrl(raw: string | undefined): string | undefined {
   const localHost =
     url.hostname === "localhost" ||
     url.hostname === "127.0.0.1" ||
+    url.hostname === "::1" ||
     url.hostname === "[::1]";
 
   if (url.protocol !== "https:" && !(localHost && url.protocol === "http:")) {
