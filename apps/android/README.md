@@ -35,3 +35,5 @@ The workflow at `.github/workflows/android-capacitor.yml` installs dependencies,
 - Capacitor Android runtime: 8.6.3
 - Capacitor app plugin: 8.1.2
 - Capacitor status-bar plugin: 8.0.4
+
+The Android foundation is developed on `android-port-plan`; the repository `main` branch remains untouched.
