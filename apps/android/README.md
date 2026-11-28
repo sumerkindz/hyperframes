@@ -1,39 +1,39 @@
 # HyperFrames Android
 
-This directory contains the first Capacitor application shell for the HyperFrames Android port.
+Capacitor 8 Android container for the original HyperFrames Studio.
 
-## Current scope
+## Current integration
 
-- Capacitor 8.6.3 Android runtime.
-- React + Vite mobile shell.
-- Local-only project list prototype.
-- Native status-bar integration.
-- GitHub Actions workflow for debug APK builds.
+- Native Android package: `com.sumerkindz.hyperframes`
+- Capacitor 8.6.3 + React/Vite
+- Original Studio is served by HyperFrames CLI `preview` on a configured HTTPS origin.
+- The APK uses Capacitor `server.url` so Studio, its project API and its preview iframe share one origin.
+- Android debug APK is built and uploaded by GitHub Actions.
 
-This is a foundation build, not the full HyperFrames editor. Studio editing, Android media import, and MP4 rendering are not connected yet.
+The local page shown when no Studio URL is configured is only a setup fallback. The full editor is served by the original HyperFrames Studio server; this app does not ship a separate mock editor or a phone-side Puppeteer/FFmpeg renderer.
 
-## Build locally
+## Build an APK connected to Studio
 
-Requirements: Node.js 22+, Android Studio, Android SDK, and a configured Java/Gradle environment.
+See [docs/ANDROID_STUDIO_INTEGRATION.md](../../docs/ANDROID_STUDIO_INTEGRATION.md) for the Studio-host setup and security requirements.
 
-1. Run `npm install`.
-2. Run `npm run build`.
-3. Run `npx cap add android` once if the native Android directory does not exist.
-4. Run `npx cap sync android`.
-5. Run `cd android && ./gradlew assembleDebug`.
+Run the **Android Capacitor APK** workflow on branch `android-port-plan` and provide the HTTPS origin in the `Studio server URL` input. The resulting APK opens that Studio origin inside the Android WebView.
+
+The URL must be an origin at the domain root, use HTTPS, and be reachable from the device. Do not place credentials or tokens in the URL.
+
+## Local build
+
+Requirements: Node.js 22+, Android Studio, Android SDK, Java 21 and a configured Gradle environment.
+
+```bash
+cd apps/android
+npm install
+npm run build
+npx cap add android       # first time only
+HYPERFRAMES_STUDIO_SERVER_URL=https://studio.example.com npx cap sync android
+cd android
+./gradlew assembleDebug
+```
 
 The debug APK is produced at `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-## GitHub Actions
-
-The workflow at `.github/workflows/android-capacitor.yml` installs dependencies, creates or syncs the native Android project with Capacitor, builds a debug APK, and uploads it as a workflow artifact. On a push to `android-port-plan`, it also commits the generated Android Gradle project and npm lockfile after a successful build.
-
-## Package identity
-
-- Display name: HyperFrames
-- Android application ID: `com.sumerkindz.hyperframes`
-- Capacitor Android runtime: 8.6.3
-- Capacitor app plugin: 8.1.2
-- Capacitor status-bar plugin: 8.0.4
-
-The Android foundation is developed on `android-port-plan`; the repository `main` branch remains untouched.
+If no Studio URL is supplied, the APK displays the local setup fallback instead of pretending that the full editor is available.
