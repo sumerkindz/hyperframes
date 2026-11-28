@@ -2,6 +2,11 @@ name: Android Capacitor APK
 
 on:
   workflow_dispatch:
+    inputs:
+      studio_server_url:
+        description: "HTTPS origin of the protected HyperFrames Studio server (for example https://studio.example.com)"
+        required: true
+        type: string
   push:
     branches:
       - android-port-plan
@@ -25,6 +30,8 @@ jobs:
     name: Build Android debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      HYPERFRAMES_STUDIO_SERVER_URL: ${{ inputs.studio_server_url || vars.HYPERFRAMES_STUDIO_SERVER_URL }}
     permissions:
       contents: read
     defaults:
@@ -53,6 +60,24 @@ jobs:
 
       - name: Install Android 16 SDK packages
         run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Validate configured Studio server origin
+        run: |
+          if [ -z "${HYPERFRAMES_STUDIO_SERVER_URL:-}" ]; then
+            echo "::warning::No Studio server URL supplied. This is a local fallback build, not a connected Studio APK."
+          else
+            node --input-type=module -e '
+              const value = process.env.HYPERFRAMES_STUDIO_SERVER_URL;
+              const url = new URL(value);
+              if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname))) {
+                throw new Error("Studio server URL must use HTTPS (HTTP is allowed only for localhost).");
+              }
+              if (url.username || url.password || url.search || url.hash || (url.pathname !== "/" && url.pathname !== "")) {
+                throw new Error("Studio server URL must be an origin only, without credentials, path, query or fragment.");
+              }
+              console.log("Studio server origin:", url.origin);
+            '
+          fi
 
       - name: Install JavaScript dependencies
         run: |
